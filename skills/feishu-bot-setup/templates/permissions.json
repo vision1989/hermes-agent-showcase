@@ -1,0 +1,14 @@
+{
+  "api_scopes": [
+    "im:message",
+    "im:message:send_as_bot",
+    "im:message.p2p_msg:readonly",
+    "im:message.group_at_msg:readonly",
+    "im:message.group_msg",
+    "im:chat:readonly",
+    "im:chat",
+    "im:resource",
+    "contact:user.employee_id:readonly",
+    "contact:user.base:readonly"
+  ]
+}

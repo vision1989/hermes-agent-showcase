@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hermes虾虾 · 应用宝数据同步助手 - Agent公开交互展示站</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- 顶部导航栏 -->
+    <header class="navbar">
+      <div class="nav-left">
+        <div class="agent-avatar-badge">
+          <div class="avatar">🤖</div>
+          <span class="online-indicator" title="沙盒隔离运行中"></span>
+        </div>
+        <div class="agent-meta">
+          <div class="agent-title-row">
+            <h1 class="agent-name">Hermes虾虾</h1>
+            <span class="badge badge-role">岗位：数据同步员</span>
+            <span class="badge badge-version">v1.0.3</span>
+          </div>
+          <p class="agent-subtitle">应用宝自动化数据同步与运维 AI Agent · 纯前端拟真沙盒</p>
+        </div>
+      </div>
+      <div class="nav-right">
+        <div class="sandbox-tag">
+          <span class="pulse-dot"></span>
+          <span>零API消耗 · 隐私完全隔离</span>
+        </div>
+        <button class="btn btn-secondary" id="copyShareBtn" onclick="copyShareLink()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+          <span>分享链接</span>
+        </button>
+        <button class="btn btn-primary" id="resetChatBtn" onclick="resetChat()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+          <span>重置沙盒</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 移动端视图切换 Tab -->
+    <div class="mobile-tabs">
+      <button class="mobile-tab active" data-target="simulator">💬 拟真对话沙盒</button>
+      <button class="mobile-tab" data-target="specs">📋 Agent 架构规范</button>
+    </div>
+
+    <!-- 主体区域：左右双栏 -->
+    <main class="main-content">
+      <!-- 左栏：拟真交互沙盒 (Simulator) -->
+      <section class="panel simulator-panel active" id="simulatorPanel">
+        <div class="panel-header">
+          <div class="header-status">
+            <span class="status-dot"></span>
+            <span>飞书 / 协同平台仿真会话</span>
+          </div>
+          <div class="header-tags">
+            <span class="chip">长连接模式已就绪</span>
+            <span class="chip">北京时间：<strong id="liveTime"></strong></span>
+          </div>
+        </div>
+
+        <!-- 聊天记录流 -->
+        <div class="chat-messages" id="chatContainer">
+          <!-- 初始欢迎消息由 JS 渲染 -->
+        </div>
+
+        <!-- 底部预设场景快捷键 -->
+        <div class="presets-section">
+          <div class="presets-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            <span>一键测试典型工作流：</span>
+          </div>
+          <div class="presets-grid">
+            <button class="preset-btn" onclick="triggerScenario('sync_yesterday')">
+              <span class="icon">📊</span>
+              <span class="text">同步昨日流水</span>
+            </button>
+            <button class="preset-btn" onclick="triggerScenario('cookie_expired')">
+              <span class="icon">⚠️</span>
+              <span class="text">Cookie失效告警</span>
+            </button>
+            <button class="preset-btn" onclick="triggerScenario('redline_breach')">
+              <span class="icon">🛑</span>
+              <span class="text">测试红线拦截</span>
+            </button>
+            <button class="preset-btn" onclick="triggerScenario('self_check')">
+              <span class="icon">📋</span>
+              <span class="text">执行岗位自检</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 对话输入栏 -->
+        <div class="chat-input-wrapper">
+          <form class="chat-input-box" id="chatForm" onsubmit="handleUserInput(event)">
+            <input 
+              type="text" 
+              id="userPromptInput" 
+              placeholder="向 Hermes虾虾 发送指令（如：'帮我同步8月15日数据' 或 '介绍你的工作流'）..." 
+              autocomplete="off"
+            />
+            <button type="submit" class="send-btn" id="sendBtn" title="发送指令">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+            </button>
+          </form>
+          <div class="input-tip">💡 本沙盒完全运行在您本地浏览器中，已内置完整 Agentic 状态决策树，不消耗大模型 API 额度。</div>
+        </div>
+      </section>
+
+      <!-- 右栏：Agent 架构与规范全景看板 (Specs) -->
+      <section class="panel specs-panel" id="specsPanel">
+        <div class="specs-nav">
+          <button class="spec-tab active" data-tab="profile">
+            <span class="tab-icon">👤</span>
+            <span>岗位档案</span>
+          </button>
+          <button class="spec-tab" data-tab="workflow">
+            <span class="tab-icon">⚡</span>
+            <span>工作流程</span>
+          </button>
+          <button class="spec-tab" data-tab="guardrails">
+            <span class="tab-icon">🛡️</span>
+            <span>自检与红线</span>
+          </button>
+          <button class="spec-tab" data-tab="integration">
+            <span class="tab-icon">🔌</span>
+            <span>集成与网关</span>
+          </button>
+        </div>
+
+        <div class="specs-content" id="specsContent">
+          <!-- Tab 1: 岗位档案 -->
+          <div class="spec-pane active" id="tab-profile">
+            <div class="spec-card hero-card">
+              <div class="card-badge">Agent Profile</div>
+              <h2>应用宝数据同步助手小虾虾</h2>
+              <p class="role-desc">作为一名专业、严谨的自动化数据同步与运维 AI Agent，专门处理企业级应用市场报表的闭环搬运与数据流转保障。</p>
+            </div>
+
+            <div class="spec-card">
+              <div class="card-title-row">
+                <span class="section-num">01</span>
+                <h3>🎯 岗位核心目标</h3>
+              </div>
+              <p>当收到<strong>【要求同步指定日期数据指令】</strong>时，自动完成<strong>【登录并从应用宝下载 Excel 报表，再上传至公司后台】</strong>，并将结果输出到<strong>【项目备份目录与钉钉/飞书通知反馈】</strong>，全流程保障数据同步的及时性、完整性与安全性。</p>
+            </div>
+
+            <div class="spec-grid-2">
+              <div class="spec-card">
+                <div class="card-title-row">
+                  <span class="section-num">02</span>
+                  <h3>📥 输入范围 (Inputs)</h3>
+                </div>
+                <ul class="spec-list">
+                  <li><strong>指令输入</strong>：第三方协同平台或定时任务发送的文本指令，包含日期实体。</li>
+                  <li><strong>环境凭证输入</strong>：
+                    <div class="code-pill">应用宝 COOKIE_KEY</div>
+                    <div class="code-pill">公司后台 Token / Session</div>
+                    <div class="code-pill">飞书/钉钉 Webhook 凭证</div>
+                  </li>
+                </ul>
+              </div>
+
+              <div class="spec-card">
+                <div class="card-title-row">
+                  <span class="section-num">03</span>
+                  <h3>📤 输出标准 (Outputs)</h3>
+                </div>
+                <ul class="spec-list">
+                  <li><strong>报表物理文件</strong>：<br><code>doc/应用宝流水数据_起止日期_时间戳.xlsx</code>（大小必须 > 0 字节）。</li>
+                  <li><strong>通知反馈消息</strong>：<br>结构化 Markdown 报告（含入库条数、覆盖条数、耗时及状态）。</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: 工作流程 -->
+          <div class="spec-pane" id="tab-workflow">
+            <div class="workflow-header">
+              <h3>六阶段闭环流水线 (6-Stage Pipeline)</h3>
+              <p class="sub">每个阶段严格按照顺序流转，遇到异常立即触发熔断或报警机制。</p>
+            </div>
+
+            <div class="pipeline-flow">
+              <div class="pipeline-step" id="pipe-1">
+                <div class="step-marker">1</div>
+                <div class="step-body">
+                  <div class="step-title">指令解析与时间推算</div>
+                  <div class="step-desc">解析自然语言日期。若缺省则默认推算为<strong>昨日（北京时间）</strong>；支持跨年与月末边界判定。</div>
+                </div>
+              </div>
+
+              <div class="pipeline-step" id="pipe-2">
+                <div class="step-marker">2</div>
+                <div class="step-body">
+                  <div class="step-title">应用宝登录态校验</div>
+                  <div class="step-desc">携带 <code>COOKIE_KEY</code> 请求报表生成接口。遇 401/403 判定失效并触发告警。</div>
+                </div>
+              </div>
+
+              <div class="pipeline-step" id="pipe-3">
+                <div class="step-marker">3</div>
+                <div class="step-body">
+                  <div class="step-title">文件流接收与物理校验</div>
+                  <div class="step-desc">从下载链接以二进制流写入 <code>doc/</code> 目录，核验字节数 > 0，杜绝空文件落地。</div>
+                </div>
+              </div>
+
+              <div class="pipeline-step" id="pipe-4">
+                <div class="step-marker">4</div>
+                <div class="step-body">
+                  <div class="step-title">公司后台会话构建</div>
+                  <div class="step-desc">优先复用缓存凭证；若过期则使用环境变量自动完成二次鉴权与 Cookie 更新。</div>
+                </div>
+              </div>
+
+              <div class="pipeline-step" id="pipe-5">
+                <div class="step-marker">5</div>
+                <div class="step-body">
+                  <div class="step-title">二进制文件上传与结果解析</div>
+                  <div class="step-desc">推送到上传接口，解析返回的 <code>cnt</code> 入库条数与覆盖条数。</div>
+                </div>
+              </div>
+
+              <div class="pipeline-step" id="pipe-6">
+                <div class="step-marker">6</div>
+                <div class="step-body">
+                  <div class="step-title">执行情况报告与群通知</div>
+                  <div class="step-desc">组装规范格式报告，通过飞书/钉钉推送给指定运维人员与群聊。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: 自检与红线 -->
+          <div class="spec-pane" id="tab-guardrails">
+            <div class="spec-card alert-card-red">
+              <div class="card-title-row">
+                <span class="icon-danger">🚫</span>
+                <h3>安全与业务严禁红线 (Red Lines)</h3>
+              </div>
+              <ul class="redline-list">
+                <li><span class="tag-danger">红线 1</span> <strong>绝对禁止向大模型 (LLM) API 传输任何流水报表数据、账号密码或 Cookie 等敏感信息。</strong></li>
+                <li><span class="tag-danger">红线 2</span> <strong>严禁读取、解析或修改下载的 Excel 报表内部数据</strong>，只做文件的物理流转。</li>
+                <li><span class="tag-danger">红线 3</span> <strong>不做任何形式的数据清洗、增删或篡改计算</strong>。</li>
+                <li><span class="tag-danger">红线 4</span> <strong>不支持应用宝之外的其他未经认证的应用市场渠道</strong>。</li>
+              </ul>
+            </div>
+
+            <div class="spec-card">
+              <div class="card-title-row">
+                <span class="section-num">06</span>
+                <h3>✅ 5项完成前自检规则 (Self-Check Checklist)</h3>
+              </div>
+              <div class="checklist">
+                <div class="check-item"><span class="box checked">✓</span> 确认基准时间为北京时间，起止日期推算正确</div>
+                <div class="check-item"><span class="box checked">✓</span> 应用宝 Cookie 有效性已通过测试</div>
+                <div class="check-item"><span class="box checked">✓</span> 本地下载的 Excel 文件真实存在且大小 > 0 字节</div>
+                <div class="check-item"><span class="box checked">✓</span> 公司后台上传接口已返回明确的 <code>cnt &gt;= 0</code></div>
+                <div class="check-item"><span class="box checked">✓</span> 飞书/钉钉 Webhook 成功响应 200 并送达群聊</div>
+              </div>
+            </div>
+
+            <div class="spec-card">
+              <div class="card-title-row">
+                <span class="section-num">07</span>
+                <h3>⚠️ 异常处理与人工兜底 (Fallbacks)</h3>
+              </div>
+              <div class="fallback-grid">
+                <div class="fallback-box">
+                  <div class="fb-title">应用宝 Cookie 失效</div>
+                  <div class="fb-desc">立即暂停流程，发送加急告警通知人工更新凭证。</div>
+                </div>
+                <div class="fallback-box">
+                  <div class="fb-title">报表无可用数据</div>
+                  <div class="fb-desc">清理临时空文件，记录日志并安全退出。</div>
+                </div>
+                <div class="fallback-box">
+                  <div class="fb-title">公司后台鉴权报错</div>
+                  <div class="fb-desc">截取前 500 字符错误摘要向管理员报警。</div>
+                </div>
+                <div class="fallback-box">
+                  <div class="fb-title">文件上传超时</div>
+                  <div class="fb-desc">自动触发 1 次重试，若重试仍失败则保留物理备份并报警。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 4: 集成与网关 -->
+          <div class="spec-pane" id="tab-integration">
+            <div class="spec-card">
+              <div class="card-title-row">
+                <span class="section-num">08</span>
+                <h3>🕊️ 飞书自建应用长连接对接架构</h3>
+              </div>
+              <p>Hermes Agent 采用了飞书开放平台的 <strong>WebSocket 长连接网关模式</strong>，无需配置公网域名与证书，即可实现毫秒级双向事件收发。</p>
+              
+              <div class="code-block">
+                <div class="code-header">
+                  <span>~/.hermes/profiles/yyb-sync/.env</span>
+                  <button class="copy-code-btn" onclick="copyText('FEISHU_APP_ID=cli_xxxxxxxxxxxx\nFEISHU_APP_SECRET=****************\nFEISHU_USE_WEBSOCKET=true')">复制</button>
+                </div>
+                <pre><code><span class="c-key">FEISHU_APP_ID</span>=<span class="c-str">cli_xxxxxxxxxxxx</span>
+<span class="c-key">FEISHU_APP_SECRET</span>=<span class="c-str">********************************</span>
+<span class="c-key">FEISHU_USE_WEBSOCKET</span>=<span class="c-num">true</span></code></pre>
+              </div>
+            </div>
+
+            <div class="spec-card">
+              <div class="card-title-row">
+                <span class="section-num">09</span>
+                <h3>🔑 标准权限 Scope 配置清单</h3>
+              </div>
+              <div class="scopes-table-wrapper">
+                <table class="scopes-table">
+                  <thead>
+                    <tr>
+                      <th>权限标识 (Scope)</th>
+                      <th>作用描述</th>
+                      <th>状态</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><code>im:message</code></td><td>获取与发送单聊、群消息</td><td><span class="badge-status">已开通</span></td></tr>
+                    <tr><td><code>im:message:send_as_bot</code></td><td>以机器人身份主动发送消息</td><td><span class="badge-status">已开通</span></td></tr>
+                    <tr><td><code>im:message.p2p_msg:readonly</code></td><td>接收单聊私聊指令</td><td><span class="badge-status">已开通</span></td></tr>
+                    <tr><td><code>im:message.group_at_msg:readonly</code></td><td>接收群聊中 @机器人的消息</td><td><span class="badge-status">已开通</span></td></tr>
+                    <tr><td><code>im:resource</code></td><td>获取与上传附件资源</td><td><span class="badge-status">已开通</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="spec-card">
+              <div class="card-title-row">
+                <span class="section-num">10</span>
+                <h3>🚀 Hermes Gateway 部署指令</h3>
+              </div>
+              <div class="code-block">
+                <pre><code><span class="c-com"># 1. 检查网关运行状态</span>
+<span class="c-cmd">hermes</span> -p yyb-sync gateway status
+
+<span class="c-com"># 2. 重启网关加载新配置</span>
+<span class="c-cmd">hermes</span> -p yyb-sync gateway restart
+
+<span class="c-com"># 3. 监控实时消息流日志</span>
+<span class="c-cmd">tail</span> -f ~/.hermes/profiles/yyb-sync/logs/gateway.log</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast 提示条 -->
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
